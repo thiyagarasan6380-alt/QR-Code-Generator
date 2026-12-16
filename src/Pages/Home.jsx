@@ -1,460 +1,367 @@
-import { useEffect, useId, useState } from "react";
-import QRCode from "qrcode";
+import { useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 
-/* ------------------------------------------------------------------ */
-/* 1. CONFIG - change things here, the whole page follows              */
-/* ------------------------------------------------------------------ */
+import Sidebar from "../components/Sidebar";
+import Navbar from "../components/Navbar";
+import {
+  Link,
+  Type,
+  Wifi,
+  Mail,
+  Phone,
+  Palette,
+  Download,
+  QrCode,
+  FileCode2,
+  FileImage,
+} from "lucide-react";
 
-// Every color/class used on the page lives here (one place to restyle).
-const ui = {
-  page: "min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8",
-  card: "rounded-xl border border-slate-700 bg-slate-900 p-4",
-  input:
-    "w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-slate-100 placeholder:text-slate-500",
-  label: "mb-1 block text-sm font-medium text-slate-300",
-  heading: "mb-3 text-lg font-semibold text-white",
-  accentText: "text-blue-500",
-  // Tab/arrow-key focus ring, reused on every interactive element
-  focus:
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400",
-  choice: "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700",
-  choiceActive: "border-blue-500 bg-blue-500/15 text-white",
-  button:
-    "rounded-lg bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40",
-};
-
-const DEFAULTS = { foreground: "#000000", background: "#ffffff", size: 512 };
-const SIZES = [128, 256, 512, 1024];
-const MARGIN = 2; // quiet zone (modules)
-
-// Each QR type: its input fields and how the fields become the QR text.
-// To add a type, add one entry here - nothing else needs to change.
-const QR_TYPES = [
-  {
-    id: "url",
-    label: "Website URL",
-    fields: [
-      {
-        name: "url",
-        label: "Website address",
-        type: "url",
-        placeholder: "https://example.com",
-      },
-    ],
-    build: (v) =>
-      /^https?:\/\//i.test(v.url) ? v.url : v.url && `https://${v.url}`,
-  },
-  {
-    id: "text",
-    label: "Plain text",
-    fields: [
-      {
-        name: "text",
-        label: "Text",
-        type: "textarea",
-        placeholder: "Type anything...",
-      },
-    ],
-    build: (v) => v.text,
-  },
-  {
-    id: "email",
-    label: "Email",
-    fields: [
-      {
-        name: "to",
-        label: "Email address",
-        type: "email",
-        placeholder: "name@example.com",
-      },
-      { name: "subject", label: "Subject (optional)", type: "text" },
-      { name: "body", label: "Message (optional)", type: "textarea" },
-    ],
-    build: (v) =>
-      v.to &&
-      `mailto:${v.to}?subject=${encodeURIComponent(v.subject || "")}&body=${encodeURIComponent(v.body || "")}`,
-  },
-  {
-    id: "phone",
-    label: "Phone call",
-    fields: [
-      {
-        name: "phone",
-        label: "Phone number",
-        type: "tel",
-        placeholder: "+91 98765 43210",
-      },
-    ],
-    build: (v) => v.phone && `tel:${v.phone.replace(/\s/g, "")}`,
-  },
-  {
-    id: "sms",
-    label: "SMS",
-    fields: [
-      { name: "phone", label: "Phone number", type: "tel" },
-      { name: "message", label: "Message", type: "textarea" },
-    ],
-    build: (v) =>
-      v.phone && `SMSTO:${v.phone.replace(/\s/g, "")}:${v.message || ""}`,
-  },
-  {
-    id: "wifi",
-    label: "Wi-Fi",
-    fields: [
-      { name: "ssid", label: "Network name (SSID)", type: "text" },
-      { name: "password", label: "Password", type: "text" },
-      {
-        name: "security",
-        label: "Security",
-        type: "select",
-        options: [
-          { value: "WPA", label: "WPA/WPA2/WPA3" },
-          { value: "WEP", label: "WEP" },
-          { value: "nopass", label: "None" },
-        ],
-      },
-    ],
-    build: (v) => {
-      if (!v.ssid) return "";
-      const esc = (s = "") => s.replace(/([\\;,:"])/g, "\\$1");
-      const security = v.security || "WPA";
-      return `WIFI:T:${security};S:${esc(v.ssid)};P:${esc(v.password)};;`;
-    },
-  },
+const qrTypes = [
+  { name: "URL", icon: Link },
+  { name: "Text", icon: Type },
+  { name: "Wi-Fi", icon: Wifi },
+  { name: "Email", icon: Mail },
+  { name: "Phone", icon: Phone },
 ];
 
-/* ------------------------------------------------------------------ */
-/* 2. HELPERS                                                          */
-/* ------------------------------------------------------------------ */
+const inputClass =
+  "w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 " +
+  "placeholder:text-zinc-600 outline-none transition hover:border-zinc-700 " +
+  "focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 
-const qrOptions = ({ foreground, background }) => ({
-  margin: MARGIN,
-  errorCorrectionLevel: "M",
-  color: { dark: foreground, light: background },
-});
+const cardClass =
+  "bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 md:p-7";
 
-function download(href, filename) {
+// Escape special characters for the Wi-Fi QR format
+const escapeWifi = (v) => v.replace(/([\\;,:"])/g, "\\$1");
+
+function triggerDownload(url, filename) {
   const a = document.createElement("a");
-  a.href = href;
+  a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
 }
-
-// WCAG relative luminance -> contrast ratio (QR needs dark-on-light or vice versa)
-function contrastRatio(hexA, hexB) {
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [hi, lo] = [lum(hexA), lum(hexB)].sort((a, b) => b - a);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/* ------------------------------------------------------------------ */
-/* 3. SMALL REUSABLE PIECES                                            */
-/* ------------------------------------------------------------------ */
-
-// Radio group = Tab enters the group, Arrow keys move between options (native).
-function ChoiceGroup({
-  legend,
-  name,
-  options,
-  value,
-  onChange,
-  columns = "grid-cols-1",
-}) {
-  return (
-    <fieldset>
-      <legend className={ui.heading}>{legend}</legend>
-      <div className={`grid gap-2 ${columns}`}>
-        {options.map((o) => (
-          <label key={o.value} className="block">
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={value === o.value}
-              onChange={() => onChange(o.value)}
-              className="peer sr-only"
-            />
-            <span
-              className={`block cursor-pointer rounded-lg border px-3 py-2 text-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-400 ${
-                value === o.value ? ui.choiceActive : ui.choice
-              }`}
-            >
-              {o.label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function ColorField({ label, value, onChange }) {
-  const id = useId();
-  return (
-    <div>
-      <label htmlFor={id} className={ui.label}>
-        {label}
-      </label>
-      <div className="flex items-center gap-2">
-        <input
-          id={id}
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={`h-10 w-12 cursor-pointer rounded border border-slate-700 bg-transparent ${ui.focus}`}
-        />
-        <input
-          type="text"
-          aria-label={`${label} hex code`}
-          value={value}
-          maxLength={7}
-          onChange={(e) =>
-            /^#[0-9a-fA-F]{0,6}$/.test(e.target.value) &&
-            onChange(e.target.value)
-          }
-          className={`${ui.input} font-mono ${ui.focus}`}
-        />
-      </div>
-    </div>
-  );
-}
-
-function TypeFields({ fields, values, onChange }) {
-  const baseId = useId();
-  return (
-    <div className="space-y-4">
-      {fields.map((f) => {
-        const id = `${baseId}-${f.name}`;
-        const common = {
-          id,
-          value:
-            values[f.name] ?? (f.type === "select" ? f.options[0].value : ""),
-          onChange: (e) => onChange(f.name, e.target.value),
-          className: `${ui.input} ${ui.focus}`,
-        };
-        return (
-          <div key={f.name}>
-            <label htmlFor={id} className={ui.label}>
-              {f.label}
-            </label>
-            {f.type === "textarea" ? (
-              <textarea rows={3} placeholder={f.placeholder} {...common} />
-            ) : f.type === "select" ? (
-              <select {...common}>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input type={f.type} placeholder={f.placeholder} {...common} />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 4. PAGE                                                             */
-/* ------------------------------------------------------------------ */
 
 function Home() {
-  const [typeId, setTypeId] = useState(QR_TYPES[0].id);
-  const [values, setValues] = useState({}); // keyed by type id, so switching type keeps what you typed
-  const [foreground, setForeground] = useState(DEFAULTS.foreground);
-  const [background, setBackground] = useState(DEFAULTS.background);
-  const [size, setSize] = useState(DEFAULTS.size);
-  const [svg, setSvg] = useState("");
-  const [error, setError] = useState("");
+  const [activePage, setActivePage] = useState("Home");
 
-  const type = QR_TYPES.find((t) => t.id === typeId);
-  const typeValues = values[typeId] ?? {};
-  const content = type.build(typeValues) || "";
-  const lowContrast = contrastRatio(foreground, background) < 3;
+  const [qrType, setQrType] = useState("URL");
+  const [content, setContent] = useState("");
+  const [ssid, setSsid] = useState("");
+  const [password, setPassword] = useState("");
 
-  const setField = (name, val) =>
-    setValues((prev) => ({
-      ...prev,
-      [typeId]: { ...prev[typeId], [name]: val },
-    }));
+  const [foreground, setForeground] = useState("#111827");
+  const [background, setBackground] = useState("#ffffff");
 
-  // Re-render the preview whenever the content or colors change
-  useEffect(() => {
-    let cancelled = false;
-    if (!content) {
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setSvg("");
-          setError("");
-        }
-      });
-      return () => {
-        cancelled = true;
-      };
+  const [size, setSize] = useState(250);
+
+  const svgRef = useRef(null);
+
+  // Build the final value encoded in the QR based on the selected type
+  const qrValue = (() => {
+    if (qrType === "Wi-Fi") {
+      return ssid.trim()
+        ? `WIFI:T:WPA;S:${escapeWifi(ssid.trim())};P:${escapeWifi(password)};;`
+        : "";
     }
-    QRCode.toString(content, {
-      ...qrOptions({ foreground, background }),
-      type: "svg",
-    })
-      .then((out) => {
-        if (cancelled) return;
-        setSvg(out);
-        setError("");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setSvg("");
-        setError("This content is too long to fit in a QR code.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [content, foreground, background]);
+    const v = content.trim();
+    if (!v) return "";
+    if (qrType === "Email") return `mailto:${v}`;
+    if (qrType === "Phone") return `tel:${v}`;
+    return v;
+  })();
 
-  const fileName = `qr-${typeId}-${size}px`;
+  const hasContent = qrValue.length > 0;
 
-  const downloadPng = async () => {
-    const url = await QRCode.toDataURL(content, {
-      ...qrOptions({ foreground, background }),
-      width: size,
-    });
-    download(url, `${fileName}.png`);
-  };
+  const getSvgString = () =>
+    new XMLSerializer().serializeToString(svgRef.current);
 
-  const downloadSvg = async () => {
-    const out = await QRCode.toString(content, {
-      ...qrOptions({ foreground, background }),
-      type: "svg",
-      width: size,
-    });
-    const url = URL.createObjectURL(new Blob([out], { type: "image/svg+xml" }));
-    download(url, `${fileName}.svg`);
+  const downloadSVG = () => {
+    if (!hasContent || !svgRef.current) return;
+    const blob = new Blob([getSvgString()], { type: "image/svg+xml" });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, "qr-studio.svg");
     URL.revokeObjectURL(url);
   };
 
+  const downloadPNG = () => {
+    if (!hasContent || !svgRef.current) return;
+    const blob = new Blob([getSvgString()], { type: "image/svg+xml" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2; // export at 2x for a sharper image
+      const canvas = document.createElement("canvas");
+      canvas.width = size * scale;
+      canvas.height = size * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((png) => {
+        const pngUrl = URL.createObjectURL(png);
+        triggerDownload(pngUrl, "qr-studio.png");
+        URL.revokeObjectURL(pngUrl);
+      }, "image/png");
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+
+  const downloadBtn =
+    "inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-3 " +
+    "text-sm font-semibold text-zinc-100 transition-all duration-200 " +
+    "hover:-translate-y-0.5 hover:bg-zinc-700 hover:border-zinc-600 active:translate-y-0 " +
+    "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-zinc-800 " +
+    "motion-reduce:transition-none motion-reduce:hover:translate-y-0 " +
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
+
   return (
-    <div className={ui.page}>
-      <header className="mb-6 text-center">
-        <h1 className="text-4xl font-bold text-white">
-          QR <span className={ui.accentText}>Studio</span>
-        </h1>
-        <p className="mt-1 text-slate-400">
-          Create, customize and download QR codes.
-        </p>
-      </header>
+    <div className="flex h-dvh gap-2 overflow-hidden bg-zinc-950 p-2 text-zinc-100 antialiased md:gap-3 md:p-3">
+      {/* SIDEBAR */}
+      <Sidebar activePage={activePage} onNavigate={setActivePage} />
 
-      <main className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[14rem_1fr] xl:grid-cols-[14rem_1fr_20rem]">
-        {/* LEFT: QR type */}
-        <section aria-label="QR type" className={`${ui.card} lg:self-start`}>
-          <ChoiceGroup
-            legend="QR type"
-            name="qr-type"
-            options={QR_TYPES.map((t) => ({ value: t.id, label: t.label }))}
-            value={typeId}
-            onChange={setTypeId}
-          />
-        </section>
+      {/* MAIN WORKSPACE */}
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-800">
+        <Navbar activePage={activePage} />
 
-        {/* MIDDLE: content + customization */}
-        <section aria-label="QR content and style" className="space-y-4">
-          <div className={ui.card}>
-            <h2 className={ui.heading}>Content</h2>
-            <TypeFields
-              key={typeId}
-              fields={type.fields}
-              values={typeValues}
-              onChange={setField}
-            />
-          </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {activePage === "Home" ? (
+            <>
+              {/* PAGE HEADING */}
+              <section className="mb-7">
+                <h1 className="text-2xl md:text-3xl font-bold text-zinc-100">
+                  Create your QR Code
+                </h1>
 
-          <div className={ui.card}>
-            <h2 className={ui.heading}>Customize</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <ColorField
-                label="Foreground color"
-                value={foreground}
-                onChange={setForeground}
-              />
-              <ColorField
-                label="Background color"
-                value={background}
-                onChange={setBackground}
-              />
-            </div>
-            {lowContrast && (
-              <p role="alert" className="mt-3 text-sm text-amber-400">
-                Low contrast: this QR code may not scan reliably. Use a darker
-                foreground on a lighter background.
+                <p className="text-sm text-zinc-500 mt-2">
+                  Enter your content, customize your design and generate.
+                </p>
+              </section>
+
+              {/* GENERATOR GRID */}
+              <section className="grid grid-cols-1 xl:grid-cols-[1fr_0.85fr] gap-6">
+                {/* INPUT PANEL */}
+                <div className={`${cardClass} space-y-6`}>
+                  <div>
+                    <h2 className="font-semibold text-zinc-100">QR Content</h2>
+
+                    <p className="text-xs text-zinc-500 mt-1">
+                      Choose your QR type and enter information.
+                    </p>
+                  </div>
+
+                  {/* QR TYPE */}
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-2">
+                      Select QR type
+                    </label>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {qrTypes.map(({ name, icon: Icon }) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => {
+                            setQrType(name);
+                            setContent("");
+                            setSsid("");
+                            setPassword("");
+                          }}
+                          aria-pressed={qrType === name}
+                          className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                            qrType === name
+                              ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                              : "border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                          }`}
+                        >
+                          <Icon size={17} />
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* CONTENT INPUT */}
+                  {qrType === "Wi-Fi" ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-2">
+                          Network name
+                        </label>
+                        <input
+                          type="text"
+                          value={ssid}
+                          onChange={(e) => setSsid(e.target.value)}
+                          placeholder="Wi-Fi name (SSID)"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-2">
+                          Password
+                        </label>
+                        <input
+                          type="text"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Wi-Fi password"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-2">
+                        Enter your content
+                      </label>
+
+                      <input
+                        type="text"
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        placeholder={
+                          qrType === "URL"
+                            ? "https://example.com"
+                            : `Enter ${qrType.toLowerCase()} content`
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                  )}
+
+                  {/* CUSTOMIZATION */}
+                  <div className="border border-zinc-800 bg-zinc-950/40 rounded-xl p-4 space-y-5">
+                    <div className="flex items-center gap-2">
+                      <Palette size={18} className="text-blue-400" />
+                      <h3 className="font-semibold text-sm text-zinc-200">
+                        QR Customization
+                      </h3>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs text-zinc-500 mb-2">
+                          Foreground
+                        </label>
+
+                        <input
+                          type="color"
+                          value={foreground}
+                          onChange={(e) => setForeground(e.target.value)}
+                          className="w-full h-10 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 p-1"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-zinc-500 mb-2">
+                          Background
+                        </label>
+
+                        <input
+                          type="color"
+                          value={background}
+                          onChange={(e) => setBackground(e.target.value)}
+                          className="w-full h-10 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 p-1"
+                        />
+                      </div>
+                    </div>
+
+                    {/* SIZE */}
+                    <div>
+                      <div className="flex justify-between mb-2">
+                        <label className="text-xs text-zinc-500">QR Size</label>
+
+                        <span className="text-xs font-medium text-zinc-300 tabular-nums">
+                          {size}px
+                        </span>
+                      </div>
+
+                      <input
+                        type="range"
+                        min="128"
+                        max="512"
+                        step="16"
+                        value={size}
+                        onChange={(e) => setSize(Number(e.target.value))}
+                        className="w-full cursor-pointer accent-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* QR PREVIEW */}
+                <div className={cardClass}>
+                  <h2 className="font-semibold text-zinc-100">QR Preview</h2>
+
+                  <p className="text-xs text-zinc-500 mt-1 mb-6">
+                    Your QR code updates automatically.
+                  </p>
+
+                  <div className="aspect-square max-w-[340px] mx-auto rounded-2xl border border-zinc-800 bg-zinc-950/60 flex items-center justify-center p-5 overflow-hidden">
+                    {hasContent ? (
+                      <QRCodeSVG
+                        ref={svgRef}
+                        value={qrValue}
+                        size={size}
+                        fgColor={foreground}
+                        bgColor={background}
+                        level="H"
+                        marginSize={2}
+                        className="max-w-full max-h-full w-full h-auto rounded-lg"
+                      />
+                    ) : (
+                      <div className="text-center text-zinc-600">
+                        <QrCode size={55} className="mx-auto mb-3" />
+                        <p className="text-sm">Enter content to generate QR</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* DOWNLOAD */}
+                  <div className="mt-6">
+                    <div className="flex items-center justify-center gap-2 text-sm font-medium text-zinc-400">
+                      <Download size={16} />
+                      Download
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 mt-4 max-w-[340px] mx-auto">
+                      <button
+                        type="button"
+                        onClick={downloadSVG}
+                        disabled={!hasContent}
+                        className={downloadBtn}
+                      >
+                        <FileCode2 size={18} />
+                        SVG
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={downloadPNG}
+                        disabled={!hasContent}
+                        className={downloadBtn}
+                      >
+                        <FileImage size={18} />
+                        PNG
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </>
+          ) : (
+            <div className={cardClass}>
+              <h1 className="text-2xl font-bold text-zinc-100">{activePage}</h1>
+
+              <p className="text-sm text-zinc-500 mt-2">
+                This section is coming soon.
               </p>
-            )}
-            <div className="mt-5">
-              <ChoiceGroup
-                legend="Size (pixels)"
-                name="qr-size"
-                columns="grid-cols-2 sm:grid-cols-4"
-                options={SIZES.map((s) => ({ value: s, label: `${s} × ${s}` }))}
-                value={size}
-                onChange={setSize}
-              />
             </div>
-          </div>
-        </section>
-
-        {/* RIGHT: preview + downloads */}
-        <section
-          aria-label="Preview and download"
-          className={`${ui.card} lg:col-span-2 xl:col-span-1 xl:self-start`}
-        >
-          <h2 className={ui.heading}>Preview</h2>
-          <div
-            className="mx-auto flex aspect-square w-full max-w-xs items-center justify-center overflow-hidden rounded-lg border border-slate-700"
-            style={{ background }}
-          >
-            {svg ? (
-              <div
-                role="img"
-                aria-label={`QR code for: ${content}`}
-                className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
-                dangerouslySetInnerHTML={{ __html: svg }}
-              />
-            ) : (
-              <p className="px-4 text-center text-sm text-slate-500">
-                {error || "Fill in the content to see your QR code here."}
-              </p>
-            )}
-          </div>
-
-          <h3 className="mt-4 mb-2 text-sm font-medium text-slate-300">
-            Download ({size} × {size}px)
-          </h3>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={!svg}
-              onClick={downloadPng}
-              className={`${ui.button} ${ui.focus}`}
-            >
-              PNG
-            </button>
-            <button
-              type="button"
-              disabled={!svg}
-              onClick={downloadSvg}
-              className={`${ui.button} ${ui.focus}`}
-            >
-              SVG
-            </button>
-          </div>
-        </section>
+          )}
+        </div>
       </main>
     </div>
   );
