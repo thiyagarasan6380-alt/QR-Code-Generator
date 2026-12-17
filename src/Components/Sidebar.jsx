@@ -95,7 +95,7 @@ function Sidebar({ activePage, onNavigate }) {
 
       <aside
         className={`
-          absolute inset-y-0 left-0 z-40 flex flex-col
+          qs-sidebar absolute inset-y-0 left-0 z-40 flex flex-col
           rounded-xl border border-white/10 bg-[#545454] p-3 text-white
           shadow-xl shadow-black/30
           transition-[width] duration-300 motion-reduce:transition-none

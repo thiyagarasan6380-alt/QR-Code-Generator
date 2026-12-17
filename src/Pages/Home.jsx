@@ -1,8 +1,18 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
-import Sidebar from "../components/Sidebar";
-import Navbar from "../components/Navbar";
+import Sidebar from "../Components/Sidebar";
+import Navbar from "../Components/Navbar";
+import Scanner from "./Scanner";
+import SettingsPage from "./Settings";
+import AboutUs from "./AboutUs";
+import Feedback from "./Feedback";
+import {
+  useSettings,
+  useSyncedState,
+  qrColorWarning,
+  THEME_CSS,
+} from "../settings";
 import {
   Link,
   Type,
@@ -14,6 +24,7 @@ import {
   QrCode,
   FileCode2,
   FileImage,
+  AlertCircle,
 } from "lucide-react";
 
 const qrTypes = [
@@ -22,6 +33,13 @@ const qrTypes = [
   { name: "Wi-Fi", icon: Wifi },
   { name: "Email", icon: Mail },
   { name: "Phone", icon: Phone },
+];
+
+const ERROR_LEVELS = [
+  { value: "L", label: "Low (7%)" },
+  { value: "M", label: "Medium (15%)" },
+  { value: "Q", label: "Quartile (25%)" },
+  { value: "H", label: "High (30%)" },
 ];
 
 const inputClass =
@@ -45,6 +63,10 @@ function triggerDownload(url, filename) {
 }
 
 function Home() {
+  // Shared settings + scan history, passed down to Scanner and Settings
+  const app = useSettings();
+  const { settings } = app;
+
   const [activePage, setActivePage] = useState("Home");
 
   const [qrType, setQrType] = useState("URL");
@@ -52,12 +74,19 @@ function Home() {
   const [ssid, setSsid] = useState("");
   const [password, setPassword] = useState("");
 
-  const [foreground, setForeground] = useState("#111827");
-  const [background, setBackground] = useState("#ffffff");
-
-  const [size, setSize] = useState(250);
+  // Start from the saved defaults in Settings, and follow them when they change
+  const [foreground, setForeground] = useSyncedState(settings.qrForeground);
+  const [background, setBackground] = useSyncedState(settings.qrBackground);
+  const [size, setSize] = useSyncedState(settings.qrSize);
+  const [level, setLevel] = useSyncedState(settings.qrLevel);
 
   const svgRef = useRef(null);
+  const contentRef = useRef(null);
+
+  // Jump back to the top whenever the page changes
+  useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+  }, [activePage]);
 
   // Build the final value encoded in the QR based on the selected type
   const qrValue = (() => {
@@ -74,6 +103,7 @@ function Home() {
   })();
 
   const hasContent = qrValue.length > 0;
+  const colorWarning = qrColorWarning(foreground, background);
 
   const getSvgString = () =>
     new XMLSerializer().serializeToString(svgRef.current);
@@ -119,6 +149,8 @@ function Home() {
 
   return (
     <div className="flex h-dvh gap-2 overflow-hidden bg-zinc-950 p-2 text-zinc-100 antialiased md:gap-3 md:p-3">
+      <style>{THEME_CSS}</style>
+
       {/* SIDEBAR */}
       <Sidebar activePage={activePage} onNavigate={setActivePage} />
 
@@ -126,8 +158,11 @@ function Home() {
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-800">
         <Navbar activePage={activePage} />
 
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {activePage === "Home" ? (
+        <div
+          ref={contentRef}
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {activePage === "Home" && (
             <>
               {/* PAGE HEADING */}
               <section className="mb-7">
@@ -269,6 +304,13 @@ function Home() {
                       </div>
                     </div>
 
+                    {colorWarning && (
+                      <div className="flex items-start gap-2 text-xs text-amber-400">
+                        <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                        {colorWarning}
+                      </div>
+                    )}
+
                     {/* SIZE */}
                     <div>
                       <div className="flex justify-between mb-2">
@@ -289,6 +331,29 @@ function Home() {
                         className="w-full cursor-pointer accent-blue-500"
                       />
                     </div>
+
+                    {/* ERROR CORRECTION */}
+                    <div>
+                      <label
+                        htmlFor="qr-level"
+                        className="block text-xs text-zinc-500 mb-2"
+                      >
+                        Error correction
+                      </label>
+
+                      <select
+                        id="qr-level"
+                        value={level}
+                        onChange={(e) => setLevel(e.target.value)}
+                        className={inputClass}
+                      >
+                        {ERROR_LEVELS.map((l) => (
+                          <option key={l.value} value={l.value}>
+                            {l.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
 
@@ -308,7 +373,7 @@ function Home() {
                         size={size}
                         fgColor={foreground}
                         bgColor={background}
-                        level="H"
+                        level={level}
                         marginSize={2}
                         className="max-w-full max-h-full w-full h-auto rounded-lg"
                       />
@@ -352,15 +417,15 @@ function Home() {
                 </div>
               </section>
             </>
-          ) : (
-            <div className={cardClass}>
-              <h1 className="text-2xl font-bold text-zinc-100">{activePage}</h1>
-
-              <p className="text-sm text-zinc-500 mt-2">
-                This section is coming soon.
-              </p>
-            </div>
           )}
+
+          {activePage === "Scanner" && <Scanner {...app} />}
+
+          {activePage === "Settings" && <SettingsPage {...app} />}
+
+          {activePage === "About Us" && <AboutUs onNavigate={setActivePage} />}
+
+          {activePage === "Feedback" && <Feedback />}
         </div>
       </main>
     </div>
