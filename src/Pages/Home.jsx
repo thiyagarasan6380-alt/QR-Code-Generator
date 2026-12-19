@@ -1,3 +1,7 @@
+import { Capacitor } from "@capacitor/core";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -53,13 +57,53 @@ const cardClass =
 // Escape special characters for the Wi-Fi QR format
 const escapeWifi = (v) => v.replace(/([\\;,:"])/g, "\\$1");
 
-function triggerDownload(url, filename) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+async function triggerDownload(blob, filename) {
+  // Normal website download
+  if (!Capacitor.isNativePlatform()) {
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  // Native Android file handling
+  const reader = new FileReader();
+
+  const base64 = await new Promise((resolve, reject) => {
+    reader.onloadend = () => {
+      const result = reader.result;
+      resolve(result.split(",")[1]);
+    };
+
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+
+  const file = await Filesystem.writeFile({
+    path: filename,
+    data: base64,
+    directory: Directory.Cache,
+  });
+
+  try {
+    await Share.share({
+      title: "QR Studio",
+      text: "Your generated QR code",
+      url: file.uri,
+      dialogTitle: "Save or share your QR code",
+    });
+  } catch (error) {
+    // Closing the share sheet without choosing an app is not a failure
+    if (/cancel/i.test(String(error?.message ?? error))) return;
+    throw error;
+  }
 }
 
 function Home() {
@@ -108,34 +152,62 @@ function Home() {
   const getSvgString = () =>
     new XMLSerializer().serializeToString(svgRef.current);
 
-  const downloadSVG = () => {
+  const downloadSVG = async () => {
     if (!hasContent || !svgRef.current) return;
-    const blob = new Blob([getSvgString()], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    triggerDownload(url, "qr-studio.svg");
-    URL.revokeObjectURL(url);
+
+    const blob = new Blob([getSvgString()], {
+      type: "image/svg+xml",
+    });
+
+    try {
+      await triggerDownload(blob, "qr-studio.svg");
+    } catch (error) {
+      console.error("SVG download failed:", error);
+      alert("Unable to save QR image.");
+    }
   };
 
   const downloadPNG = () => {
     if (!hasContent || !svgRef.current) return;
-    const blob = new Blob([getSvgString()], { type: "image/svg+xml" });
+
+    const blob = new Blob([getSvgString()], {
+      type: "image/svg+xml",
+    });
+
     const url = URL.createObjectURL(blob);
     const img = new Image();
-    img.onload = () => {
-      const scale = 2; // export at 2x for a sharper image
+
+    img.onload = async () => {
+      const scale = 2;
       const canvas = document.createElement("canvas");
+
       canvas.width = size * scale;
       canvas.height = size * scale;
+
       const ctx = canvas.getContext("2d");
       ctx.imageSmoothingEnabled = false;
+
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((png) => {
-        const pngUrl = URL.createObjectURL(png);
-        triggerDownload(pngUrl, "qr-studio.png");
-        URL.revokeObjectURL(pngUrl);
+
+      canvas.toBlob(async (png) => {
+        if (png) {
+          try {
+            await triggerDownload(png, "qr-studio.png");
+          } catch (error) {
+            console.error("PNG download failed:", error);
+            alert("Unable to save QR image.");
+          }
+        }
+
+        URL.revokeObjectURL(url);
       }, "image/png");
-      URL.revokeObjectURL(url);
     };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      alert("Unable to generate QR image.");
+    };
+
     img.src = url;
   };
 
