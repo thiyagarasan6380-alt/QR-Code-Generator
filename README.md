@@ -1,162 +1,273 @@
 # QR Studio
 
-A QR code generator web app built with React, Vite and Tailwind CSS. Create QR codes for links, text, email, phone, SMS and Wi-Fi, customize the colors and size, and download them as PNG or SVG. Everything runs in the browser, so nothing you type is sent to a server.
+### Create. Scan. Simplify.
+
+A modern QR code generator and scanner built with React. Create customized QR codes, scan existing codes using a camera or image, and download QR codes in SVG and PNG formats.
+
+Available as a responsive web application and an Android application powered by Capacitor.
+
+<p align="center">
+  <a href="https://thiyagarasan6380-alt.github.io/QR-Code-Generator/">
+    <img src="https://img.shields.io/badge/Live%20Website-Visit%20QR%20Studio-black?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Website"/>
+  </a>
+  <a href="https://github.com/thiyagarasan6380-alt/QR-Code-Generator">
+    <img src="https://img.shields.io/badge/GitHub-Repository-333333?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository"/>
+  </a>
+</p>
+
+---
+
+## Application Preview
+
+### Desktop Interface
+
+|             Home              |               Scanner               |
+| :---------------------------: | :---------------------------------: |
+| ![Home](screenshots/home.png) | ![Scanner](screenshots/scanner.png) |
+
+|               Settings                |              About Us              |
+| :-----------------------------------: | :--------------------------------: |
+| ![Settings](screenshots/settings.png) | ![About Us](screenshots/about.png) |
+
+### Mobile Interface
+
+|                Mobile Home                |              QR Code Preview               |
+| :---------------------------------------: | :----------------------------------------: |
+| ![Mobile Home](screenshots/mob-home.jpeg) | ![Sample QR](screenshots/sample-home.jpeg) |
+
+---
 
 ## Features
 
-- **QR types:** Website URL, Plain text, Email, Phone call, SMS, Wi-Fi
-- **Customization:** foreground and background colors (color picker or hex code), size of 128, 256, 512 or 1024 px
-- **Downloads:** PNG and SVG at the selected size
-- **Live preview:** the QR code updates as you type
-- **Contrast warning:** warns when the colors are too close for a QR code to scan reliably
-- **Sidebar navigation:** Home, QR Generator, QR Scanner, Preferences, Appearance, Settings, Information, About Us, Feedback
-- **Responsive:** the sidebar becomes a slide-in menu on phones
-- **Keyboard friendly:** see [Keyboard shortcuts](#keyboard-shortcuts)
+### QR Code Generator
 
-> QR Scanner, Preferences, Appearance, Settings, Information, About Us and Feedback currently show a "coming soon" page.
+- Generate QR codes for URLs, text, Wi-Fi, email and phone numbers.
+- Customize QR code foreground and background colors.
+- Adjust QR code size.
+- Configure error correction levels.
+- Receive warnings for potentially difficult-to-scan color combinations.
+- Download generated QR codes in SVG and PNG formats.
 
-## Tech stack
+### QR Code Scanner
 
-| Tool | Purpose |
-| --- | --- |
-| [React](https://react.dev) | UI |
-| [Vite](https://vite.dev) | Dev server and build |
-| [Tailwind CSS v4](https://tailwindcss.com) | Styling |
-| [React Router](https://reactrouter.com) | Pages and navigation |
-| [qrcode](https://www.npmjs.com/package/qrcode) | QR code generation (PNG and SVG) |
+- Scan QR codes using the device camera.
+- Switch between front and rear cameras.
+- Upload images and screenshots to scan QR codes.
+- Maintain a history of recent scans.
 
-## Getting started
+### Settings
 
-Requirements: Node.js 20 or newer and npm.
+- Dark, Light and System theme options.
+- Customize default QR generation settings.
+- Configure scanner preferences.
+- Clear locally stored application data.
+
+### Android Application
+
+- Built using Capacitor.
+- Native file sharing and download support.
+- Camera integration.
+- Offline support for local application features.
+
+### About Us and Feedback
+
+- Developer information and social media links.
+- Feedback form with email integration.
+
+---
+
+## Technology Stack
+
+| Technology           | Purpose                          |
+| :------------------- | :------------------------------- |
+| React                | User interface development       |
+| Vite                 | Development and production build |
+| Tailwind CSS         | Responsive styling               |
+| Lucide React         | Interface icons                  |
+| qrcode.react         | QR code generation               |
+| html5-qrcode         | QR code scanning                 |
+| Capacitor            | Android application integration  |
+| Capacitor Filesystem | Native file handling             |
+| Capacitor Share      | Native sharing functionality     |
+| GitHub Actions       | Automated builds and deployment  |
+| GitHub Pages         | Website hosting                  |
+
+---
+
+## Project Structure
+
+```text
+QR-Code-Generator/
+│
+├── .github/
+│   └── workflows/
+│       ├── deploy.yml
+│       └── android-release.yml
+│
+├── android/
+│
+├── public/
+│
+├── screenshots/
+│   ├── about.png
+│   ├── home.png
+│   ├── mob-home.jpeg
+│   ├── sample-home.jpeg
+│   ├── scanner.png
+│   └── settings.png
+│
+├── src/
+│   ├── Components/
+│   │   ├── Sidebar.jsx
+│   │   └── Navbar.jsx
+│   │
+│   ├── Pages/
+│   │   ├── Home.jsx
+│   │   ├── Scanner.jsx
+│   │   ├── Settings.jsx
+│   │   ├── AboutUs.jsx
+│   │   └── Feedback.jsx
+│   │
+│   ├── settings.js
+│   ├── App.jsx
+│   └── main.jsx
+│
+├── capacitor.config.json
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
+```
+
+---
+
+## Getting Started
+
+Follow these instructions to run QR Studio locally.
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- Node.js
+- npm
+- Git
+- Visual Studio Code (recommended)
+
+### 1. Clone the repository
 
 ```bash
-# 1. Install dependencies
-npm install
+git clone https://github.com/thiyagarasan6380-alt/QR-Code-Generator.git
+```
 
-# 2. Start the dev server
+### 2. Navigate to the project directory
+
+```bash
+cd QR-Code-Generator
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Start the development server
+
+```bash
 npm run dev
 ```
 
-Then open http://localhost:5173.
+Open the local URL displayed in your terminal.
 
-If you are setting the project up from scratch, install the packages it uses:
+### 5. Create a production build
 
 ```bash
-npm install react-router-dom qrcode tailwindcss @tailwindcss/vite
+npm run build
 ```
 
-Tailwind v4 also needs two small setup steps:
+The production files will be generated inside the `dist/` directory.
 
-1. In `vite.config.js`, add the Tailwind plugin:
+---
 
-   ```js
-   import tailwindcss from '@tailwindcss/vite'
+## Android Application
 
-   export default defineConfig({
-     plugins: [react(), tailwindcss()],
-   })
-   ```
+QR Studio uses Capacitor to run the React application as a native Android application.
 
-2. Put this line at the top of `src/index.css`:
+### Update Android application
 
-   ```css
-   @import "tailwindcss";
-   ```
+After making changes to the React project, run:
 
-### Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start the dev server with hot reload |
-| `npm run build` | Create a production build in `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run lint` | Check the code for problems |
-
-## Project structure
-
-```
-src/
-├── config/
-│   └── ui.js               Colors and style classes shared by the pages
-├── Components/             Reusable components (reserved for splitting Home.jsx)
-│   ├── Navbar.jsx
-│   ├── QRGenerator.jsx
-│   ├── QRPreview.jsx
-│   └── QRTypeSelector.jsx
-├── Pages/
-│   ├── Home.jsx            The QR generator screen
-│   ├── Sidebar.jsx         Sidebar: navigation, keyboard shortcuts, mobile menu
-│   └── PlaceholderPage.jsx "Coming soon" page for unfinished sections
-├── App.jsx                 Routes and page layout
-├── main.jsx                App entry point
-└── index.css               Tailwind import
+```bash
+npm run build
+npx cap sync android
 ```
 
-## Customizing
+### Open Android Studio
 
-The code is organized so each kind of change is made in one place.
+```bash
+npx cap open android
+```
 
-### Change colors or styles
+You can then run the application on an Android device or build an APK through Android Studio.
 
-Edit `src/config/ui.js`. It holds the class strings used by `Home.jsx` and `PlaceholderPage.jsx`. For example, to switch the accent color from blue to violet, replace `blue-500` and `blue-400` with `violet-500` and `violet-400`.
+---
 
-`Sidebar.jsx` is self-contained, so its colors are in the `ui` object at the top of that file.
+## Deployment and Automation
 
-### Add, rename or reorder sidebar pages
+### Website Deployment
 
-Edit the `NAV_GROUPS` list at the top of `src/Pages/Sidebar.jsx`. The sidebar links, the browser tab title and the number-key shortcuts all follow that list. Then add a matching `<Route>` in `src/App.jsx`.
+The website is hosted using GitHub Pages.
 
-### Add a QR type
+GitHub Actions automatically builds and deploys the production version whenever changes are pushed to the configured branch.
 
-Open `src/Pages/Home.jsx` and add one entry to the `QR_TYPES` list. Each entry defines:
+### Android APK Build
 
-- `id` and `label`: what appears in the type list
-- `fields`: the input fields to show (`text`, `url`, `email`, `tel`, `textarea` or `select`)
-- `build`: a function that turns the field values into the text stored in the QR code
+GitHub Actions automates the Android APK build process and publishes the generated APK through a GitHub Release.
 
-Nothing else needs to change.
+---
 
-### Change sizes or default colors
+## Data Storage
 
-In `src/Pages/Home.jsx`, edit `SIZES` (the size choices) and `DEFAULTS` (starting colors and size).
+QR Studio does not require user registration or a backend database.
 
-## Keyboard shortcuts
+- Application settings are stored locally.
+- Recent scan history is stored locally.
+- Data is maintained within the browser or application environment.
+- No user account is required.
 
-| Key | Action |
-| --- | --- |
-| `Tab` / `Shift+Tab` | Move between buttons, links and fields. The first stop is "Skip to content". |
-| `↑` / `↓` | Move between sidebar links (when a sidebar link has focus) |
-| `Home` / `End` | Jump to the first or last sidebar link |
-| `←` / `→` or `↑` / `↓` | Change the selection in a group of options (QR type, size) |
-| `H` / `Shift+H` | Jump to the next or previous heading on the page |
-| `1` to `9` | Go to the page with that number in the sidebar |
-| `Esc` | Close the mobile menu |
+---
 
-The single-key shortcuts (`H` and `1` to `9`) are ignored while you are typing in a text field.
+## Current Limitations
 
-## Accessibility
+- Settings and scan history are stored locally rather than synchronized between devices.
+- Android debug APK builds use a debug signing key.
+- Google Play distribution requires a properly signed release build.
+- APK installation is supported on Android devices, not iOS devices.
 
-- Every control can be reached and used with the keyboard, and shows a visible focus ring.
-- Groups of options use native radio buttons, so screen readers announce them correctly.
-- Form fields have labels, and the preview has a text description of its content.
-- The sidebar is a labeled navigation region, and the current page is marked for assistive technology.
-- Each page puts its content in a `<main>` element, which the "Skip to content" link and the `H` shortcut rely on.
+---
 
-## Tips for scannable QR codes
+## Developer
 
-- Keep a strong contrast between the two colors, with the darker color as the foreground. The app warns you when the contrast is low.
-- Use a plain light background. Very light foregrounds on dark backgrounds do not scan on every phone.
-- Download at 512 px or larger for printing, or use SVG, which stays sharp at any size.
-- Test the final code with a phone before you print it.
+**T--Yagoo**
 
-## Roadmap
+| Platform  | Profile                                                         |
+| :-------- | :-------------------------------------------------------------- |
+| GitHub    | [thiyagarasan6380-alt](https://github.com/thiyagarasan6380-alt) |
+| LinkedIn  | [THIYAGARASAN](https://linkedin.com/in/THIYAGARASAN)            |
+| Instagram | [@thiyagu_638](https://instagram.com/thiyagu_638)               |
+| Email     | [Contact](mailto:thiyagarasan6380@gmail.com)                    |
 
-- QR Scanner (camera and image upload)
-- Preferences (default colors and size)
-- Appearance (light and dark theme, accent color)
-- Settings, Information, About Us and Feedback pages
-- Split `Home.jsx` into the reusable components in `src/Components/`
+---
 
-## License
+## Acknowledgements
 
-Add your license here.
+Built with React, Vite, Tailwind CSS and Capacitor.
+
+---
+
+<p align="center">
+  <sub>QR Studio | Create. Scan. Simplify.</sub>
+  <br/>
+  <sub>Designed and developed by T--Yagoo</sub>
+</p>
