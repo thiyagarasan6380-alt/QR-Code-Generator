@@ -57,6 +57,9 @@ const cardClass =
 // Escape special characters for the Wi-Fi QR format
 const escapeWifi = (v) => v.replace(/([\\;,:"])/g, "\\$1");
 
+const APK_URL =
+  "https://github.com/thiyagarasan6380-alt/QR-Code-Generator/releases/latest/download/QR-Studio.apk";
+
 async function triggerDownload(blob, filename) {
   // Normal website download
   if (!Capacitor.isNativePlatform()) {
@@ -237,14 +240,27 @@ function Home() {
           {activePage === "Home" && (
             <>
               {/* PAGE HEADING */}
-              <section className="mb-7">
-                <h1 className="text-2xl md:text-3xl font-bold text-zinc-100">
-                  Create your QR Code
-                </h1>
+              <section className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-bold text-zinc-100">
+                    Create your QR Code
+                  </h1>
 
-                <p className="text-sm text-zinc-500 mt-2">
-                  Enter your content, customize your design and generate.
-                </p>
+                  <p className="text-sm text-zinc-500 mt-2">
+                    Enter your content, customize your design and generate.
+                  </p>
+                </div>
+
+                {/* Only shown on the website, never inside the installed app */}
+                {!Capacitor.isNativePlatform() && (
+                  <a
+                    href={APK_URL}
+                    className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition-colors duration-200 hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <Download size={16} />
+                    Get the Android app
+                  </a>
+                )}
               </section>
 
               {/* GENERATOR GRID */}
