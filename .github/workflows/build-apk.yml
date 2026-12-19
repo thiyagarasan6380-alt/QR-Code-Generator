@@ -32,6 +32,10 @@ jobs:
       - name: Use the runner's Java
         run: sed -i '/org.gradle.java.home/d' android/gradle.properties
 
+      # Your wrapper points to a zip file on your PC, so use the official download here
+      - name: Use the official Gradle download
+        run: sed -i -E 's|^distributionUrl=.*/(gradle-[^/]*\.zip).*$|distributionUrl=https://services.gradle.org/distributions/\1|' android/gradle/wrapper/gradle-wrapper.properties
+
       - name: Build debug APK
         working-directory: android
         run: |
