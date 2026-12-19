@@ -21,19 +21,19 @@ Available as a responsive web application and an Android application powered by 
 
 ### Desktop Interface
 
-|             Home              |               Scanner               |
-| :---------------------------: | :---------------------------------: |
-| ![Home](screenshots/home.png) | ![Scanner](screenshots/scanner.png) |
+|                                Home                                |                                 Scanner                                  |
+| :----------------------------------------------------------------: | :----------------------------------------------------------------------: |
+| <img src="screenshots/Home.png" alt="QR Studio Home" width="400"/> | <img src="screenshots/Scanner.png" alt="QR Studio Scanner" width="400"/> |
 
-|               Settings                |              About Us              |
-| :-----------------------------------: | :--------------------------------: |
-| ![Settings](screenshots/settings.png) | ![About Us](screenshots/about.png) |
+|                                  Settings                                  |                                   About Us                                   |
+| :------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
+| <img src="screenshots/Settings.png" alt="QR Studio Settings" width="400"/> | <img src="screenshots/About%20Us.png" alt="QR Studio About Us" width="400"/> |
 
 ### Mobile Interface
 
-|                Mobile Home                |              QR Code Preview               |
-| :---------------------------------------: | :----------------------------------------: |
-| ![Mobile Home](screenshots/mob-home.jpeg) | ![Sample QR](screenshots/sample-home.jpeg) |
+|                                  Mobile Home                                   |                                    Sample QR                                    |
+| :----------------------------------------------------------------------------: | :-----------------------------------------------------------------------------: |
+| <img src="screenshots/Mob-Home.jpeg" alt="QR Studio Mobile Home" width="300"/> | <img src="screenshots/Sample-Home.jpeg" alt="QR Studio Sample QR" width="300"/> |
 
 ---
 
