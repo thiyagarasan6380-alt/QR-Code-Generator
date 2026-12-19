@@ -6,6 +6,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to publish the release
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +44,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk QR-Studio.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: qr-studio-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: QR-Studio.apk
+
+      - name: Publish release with the APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: QR Studio v1.0.${{ github.run_number }}
+          files: QR-Studio.apk
+          make_latest: true
